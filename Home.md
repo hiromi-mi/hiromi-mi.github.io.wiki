@@ -23,4 +23,4 @@ OTASK: Osask's Temporary And Self-contained Kernel
 
 というものがあり、筆者の認識では TOWNS版とAT 版が存在し、Ver1.0 から Ver1.5 が少なくとも存在したようです。
 
-筆者は OTASK/AT Ver1.5f のバイナリファイルを所持していますが、同様の理由により再配布予定は今のところありません。
+なお、筆者は OTASK/AT Ver1.5f のバイナリファイルを所持しています。
