@@ -75,3 +75,110 @@ OTASK: Osask's Temporary And Self-contained Kernel
 * [gas2nask GUIGUI01/memo13](http://osask.net/w/433.html)
 
 いずれも未完結です。
+
+# about hh4
+実行バイナリの即値ヒストグラム
+Last Update: 2020.9.24
+
+osdev-jp 発の話題
+
+hh4 の内部構造決定に定数の分布をみたらどうか、とのhikalium さんの意見に勝手に呼応して調べてみている. 
+本節の内容は CC0-1.0 とします.
+
+## はじまり
+定数出現頻度について、即値だけならad-hoc に収集できそうだったのでワンライナーを書いた.
+```
+$ objdump --disassemble {filenames} | grep "\$0x[[:xdigit:]]*" --only-matching | cut --characters="2-" > log.log
+```
+逆アセンブル結果中の即値が 0x34 などと抽出されるので,
+```
+$ sort log.log | uniq --count | sort --reverse
+```
+こうしてみると即値ごとの出現回数ランキング上位から見られます. `wc --line logs.log` で全体の即値件数が分かるので, それらから割合も分かる.
+
+## 全体での傾向を見たい
+
+パッケージごとよく使われる定数値を知りたい。それらにばらつきがあるかを調べたい。
+
+特定のソフトウエアだけでなく全体の傾向が見られたらうれしいなと思い、より正確で偏りがないデータを得て確認するのはどうすればよいかと考えているものの悩んでいる.
+
+私案: 手元PC にあるリバースエンジニアリングが禁止されていない自由ソフトウエアについて、各パッケージごとに実行バイナリと共有ライブラリと静的ライブラリに分けて処理をする.  するとパッケージごとバイナリの種類ごとによく使われる literal ランキングが分かるので、全体として上位にあるliteral と、そのhh4での型を抜き出す.
+```
+for packname in $( expac -Q '%n\t%L'  | grep -v " \?custom" | awk '{ print $1}'); do objdump -d $(pacman -Qlq $packname) | grep "\$-\?0x[[:xdigit:]]\+" -o | cut -c "2-"> ${packname}_raw.log; sort ${packname}_raw.log | uniq -c | sort -r -n > ${packname}.csv; done
+```
+
+## 例1
+Arch Linux, 手元にある (a52dec から celt までのバイナリファイルがある自由ソフトウエア) 52パッケージに対してそれぞれ処理を行い, 上位10位までを抜き出した.
+
+```
+head -n 10 -q *.csv  | awk '{print $2}' | sort | uniq -c | sort
+```
+
+結果
+```
+      1 0x100
+      1 0x1000
+      1 0x11
+      1 0x12
+      1 0x14
+      1 0x16
+      1 0x2000
+      1 0x2710
+      1 0x2a
+      1 0x2f
+      1 0x38
+      1 0x3d
+      1 0x3f
+      1 0x40
+      1 0x4000
+      1 0x431bde82d7b634db
+      1 0x47
+      1 0x48
+      1 0x49
+      1 0x5306
+      1 0x5f
+      1 0x65
+      1 0x69
+      1 0x7fff
+      1 0x80
+      1 0x9
+      1 0x930
+      1 0x96
+      1 0xe
+      1 0xf0
+      1 0xf4240
+      1 0xfe00fe00
+      1 0xff
+      1 0xff00ff00
+      1 0xffff
+      1 0xffffff80
+      1 0xffffffb5
+      1 0xfffffffe
+      1 0xffffffff00000000
+      2 0x73
+      2 0xffffffea
+      2 0xfffffffffffffff0
+      3 0x1f
+      4 0x50
+      4 0x6
+      4 0x7
+      4 0xc
+      4 0xf
+      5 0x28
+      5 0x30
+      9 0xa
+      9 0xffffffffffffffff
+     14 0x5
+     27 0x18
+     28 0x20
+     33 0xffffffff
+     34 0x10
+     42 0x3
+     43 0x4
+     49 0x2
+     51 0x0
+     51 0x8
+     52 0x1
+```
+
+似通っているのでは？
