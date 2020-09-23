@@ -7,6 +7,30 @@ Welcome to the hiromi-mi.github.io wiki!
 
 **リンクフリーですが、ここにある資料は予告なく移動削除されることがあります。**
 
+## 把握している *.osask.jp の一覧
+筆者が把握している限りですが...
+* [khfdpl.osask.jp/wiki/](http://khfdpl.osask.jp/wiki/)
+* [k.osask.jp/klog/](http://k.osask.jp/klog/)
+* [k.osask.jp/](http://k.osask.jp/)
+* [hdp.osask.jp](http://hdp.osask.jp/)
+* [essen.osask.jp](http://essen.osask.jp/)
+* [hrb.osask.jp/](http://hrb.osask.jp/) `http://hrb.osask.jp/wiki_utf/` があったように記憶しているが現在は 403
+* [osecpu.osask.jp](http://osecpu.osask.jp/wiki/)
+* [oswiki.osask.jp](http://oswiki.osask.jp/)
+
+nika さん管理
+* [com-nika.osask.jp](http://com-nika.osask.jp/)
+
+osask.net に転送されるもの
+* arc.osask.jp
+* wiki.osask.jp
+
+hideyosi さん管理
+* [osask.net](http://osask.net/)
+
+そのほか
+* dot.osask.jp osaskdot.hideyosi.com に転送されるが廃止
+
 ## OSASK 関連の情報源
 
 2000年4月以降の 旧OSASK-ML のアーカイブは OSASK コミュニティ とくに hideyosi さんにより管理されており、
