@@ -209,3 +209,59 @@ head -n 10 -q *.csv  | awk '{print $2}' | sort | uniq -c | sort
 ```
 
 パッケージごとの傾向が似通っているのでは？
+
+### 例2
+H8300-GCC-hh4.md 参照
+
+## Encoding Criteria
+```c
+// SPDX-License-Identifier: CC0-1.0
+
+#include <stdio.h>
+#include <stdlib.h>
+
+// value (v) は hh4 で何bit で表わされるか?
+long long hh4_num2bits(long long v) {
+   // FIXME
+   if (value <= 6) {
+      return 4; 
+   }
+}
+
+int main(int argc, const char **argv) {
+   if (argc < 2) {
+      printf("Usage: %s filename\n", argv[0]);
+      exit(1);
+   }
+
+   FILE *fp = fopen(argv[1], "r");
+   if (fp == NULL) {
+      puts("fopen failed");
+      exit(1);
+   }
+
+   long long sum = 0;
+
+   while (!feof(fp)) {
+      long long cnt = 0; // 出現回数
+      long long val = 0; // 即値
+      long long contribution = 0; // 出現回数 * hh4_num2bits(val)
+      fscanf(fp, "%Ld\t%Lx\n", &cnt, &val);
+      contribution = cnt * hh4_num2bits(val);
+      sum += contribution;
+
+      // 個々の定数ごとに何bits 使うか把握したいとき
+      // printf("%Ld\t0x%Lx\t%Ld\n", cnt, val, contribution);
+   }
+   printf("sum: %Ld bits\n", sum);
+   return 0;
+}
+```
+
+これでおそらくエンコーディング方式の効率性を定量的に比較できるようになる
+(無論簡単な分布であればそれをtable にmap してしまうのが一番効率よくなるが, そうではなくある程度 "実装が簡単で拡張性がある" 中でこの値が小さいほうがいいかなと)
+* 入力1: `{定数分布 as 上の実験で書いたファイルとして定数分布を格納}` をコマンドライン引数
+* 入力2: エンコーディングフォーマットにおいて 値 →  使用する bit数 の関係  `hh4_num2bits()`
+* 出力: 定数分布を全て表すのに必要なbit数の総和
+
+課題: 拡張モードを考慮すると `hh4_num2bits()` の実装がよくわからない
