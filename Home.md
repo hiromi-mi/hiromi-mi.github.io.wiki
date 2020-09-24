@@ -31,6 +31,8 @@ hideyosi さん管理
 そのほか
 * dot.osask.jp osaskdot.hideyosi.com に転送されるが廃止
 
+osask.tk : あっきいさんにより管理されていたが 2020.9.24 時点で運用終了？
+
 ## OSASK 関連の情報源
 
 2000年4月以降の 旧OSASK-ML のアーカイブは OSASK コミュニティ とくに hideyosi さんにより管理されており、
