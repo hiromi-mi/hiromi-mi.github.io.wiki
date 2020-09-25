@@ -134,6 +134,11 @@ for packname in $( expac -Q '%n\t%L'  | grep -v " \?custom" | awk '{ print $1}')
 ```
 問題点: 実行バイナリと共有ライブラリが混ざっている
 
+3種類ほど作ってみた
+* [defgdb-integrated.md](defgdb-integrated.md)
+* [libdb-integrated.md](libdb-integrated.md)
+* 例1 (後述)
+
 ### 例1 (2020.9.24)
 私案1 を実行に移した. Arch Linuxにおいて 手元にある (a52dec から celt までのバイナリファイルがある自由ソフトウエア) 52パッケージに対してそれぞれ処理を行い, 上位10位までを抜き出した.
 
