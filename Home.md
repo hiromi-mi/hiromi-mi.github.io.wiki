@@ -272,6 +272,29 @@ int main(int argc, const char **argv) {
 
 ??? 拡張モードを考慮すると `hh4_num2bits()` の実装がよくわからない
 
+2020.9.25 わかった
+```
+long long hh4_num2bits(unsigned long long value) {
+   if (value <= 6) {
+      return 4;
+   }
+   if (value <= 0x3f) {
+      return 8;
+   }
+   if (value <= 0x1ff) {
+      return 12;
+   }
+   if (value <= 0xfff) {
+      return 16;
+   }
+
+   // extended
+   long long bits = (long long)(log2l(value)/4) + 1;
+   return 4 + hh4_num2bits(bits) + bits*4;
+}
+```
+拡張モードを一度使うだけで済む範囲なら使う回数は少ないほうが優れている
+
 ### 課題
 1. 現状の処理では負の数も全部2の補数表現で集計されているものの、byte なのかdword なのかを知らないまま処理しているので負の数を -1 などと集計するのができない
 (追記: mov 先のレジスタを見れば何byte を期待しているかは一応分かるものの、もはや上のようなテキスト処理では調べられなくなって手間がかかる)
