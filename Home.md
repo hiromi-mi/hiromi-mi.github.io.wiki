@@ -134,7 +134,7 @@ for packname in $( expac -Q '%n\t%L'  | grep -v " \?custom" | awk '{ print $1}')
 ```
 問題点: 実行バイナリと共有ライブラリが混ざっている
 
-3種類ほど作ってみた
+3種類ほどデータベースを作ってみた
 * [defgdb-integrated.md](defgdb-integrated.md)
 * [libdb-integrated.md](libdb-integrated.md)
 * 例1 (後述)
