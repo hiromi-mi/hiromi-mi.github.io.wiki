@@ -259,6 +259,7 @@ int main(int argc, const char **argv) {
       // printf("%Ld\t0x%Lx\t%Ld\n", cnt, val, contribution);
    }
    printf("sum: %Ld bits\n", sum);
+   fclose(fp);
    return 0;
 }
 ```
