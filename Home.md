@@ -122,6 +122,10 @@ $ sort log.log | uniq --count | sort --reverse
 ```
 こうしてみると即値ごとの出現回数ランキング上位から見られます. `wc --line logs.log` で全体の即値件数が分かるので, それらから割合も分かる.
 
+課題:
+1. 現状の処理では負の数も全部2の補数表現で集計されているものの、byte なのかdword なのかを知らないまま処理しているので負の数を -1 などと集計するのができない
+(追記: mov 先のレジスタを見れば何byte を期待しているかは一応分かるものの、もはや上のようなテキスト処理では調べられなくなって手間がかかる)
+
 ## パッケージ全体での傾向を見る
 
 目的: パッケージごとよく使われる定数値を知りたい。それらにばらつきがあるかを調べたい。
@@ -217,87 +221,6 @@ head -n 10 -q *.csv  | awk '{print $2}' | sort | uniq -c | sort
 
 ### 例2
 H8300-GCC-hh4.md 参照
-
-## Encoding Criteria
-```c
-// SPDX-License-Identifier: CC0-1.0
-
-#include <stdio.h>
-#include <stdlib.h>
-
-// value (v) は hh4 で何bit で表わされるか?
-long long hh4_num2bits(long long v) {
-   // FIXME
-   if (value <= 6) {
-      return 4; 
-   }
-}
-
-int main(int argc, const char **argv) {
-   if (argc < 2) {
-      printf("Usage: %s filename\n", argv[0]);
-      exit(1);
-   }
-
-   FILE *fp = fopen(argv[1], "r");
-   if (fp == NULL) {
-      puts("fopen failed");
-      exit(1);
-   }
-
-   long long sum = 0;
-
-   while (!feof(fp)) {
-      long long cnt = 0; // 出現回数
-      long long val = 0; // 即値
-      long long contribution = 0; // 出現回数 * hh4_num2bits(val)
-      fscanf(fp, "%Ld\t%Lx\n", &cnt, &val);
-      contribution = cnt * hh4_num2bits(val);
-      sum += contribution;
-
-      // 個々の定数ごとに何bits 使うか把握したいとき
-      // printf("%Ld\t0x%Lx\t%Ld\n", cnt, val, contribution);
-   }
-   printf("sum: %Ld bits\n", sum);
-   fclose(fp);
-   return 0;
-}
-```
-
-これでおそらくエンコーディング方式の効率性を定量的に比較できるようになる
-(無論簡単な分布であればそれをtable にmap してしまうのが一番効率よくなるが, そうではなくある程度 "実装が簡単で拡張性がある" 中でこの値が小さいほうがいいかなと)
-* 入力1: `{定数分布 as 上の実験で書いたファイルとして定数分布を格納}` をコマンドライン引数
-* 入力2: エンコーディングフォーマットにおいて 値 →  使用する bit数 の関係  `hh4_num2bits()`
-* 出力: 定数分布を全て表すのに必要なbit数の総和
-
-??? 拡張モードを考慮すると `hh4_num2bits()` の実装がよくわからない
-
-2020.9.25 わかった
-```
-long long hh4_num2bits(unsigned long long value) {
-   if (value <= 6) {
-      return 4;
-   }
-   if (value <= 0x3f) {
-      return 8;
-   }
-   if (value <= 0x1ff) {
-      return 12;
-   }
-   if (value <= 0xfff) {
-      return 16;
-   }
-
-   // extended
-   long long bits = (long long)(log2l(value)/4) + 1;
-   return 4 + hh4_num2bits(bits) + bits*4;
-}
-```
-拡張モードを一度使うだけで済む範囲なら使う回数は少ないほうが優れている
-
-### 課題
-1. 現状の処理では負の数も全部2の補数表現で集計されているものの、byte なのかdword なのかを知らないまま処理しているので負の数を -1 などと集計するのができない
-(追記: mov 先のレジスタを見れば何byte を期待しているかは一応分かるものの、もはや上のようなテキスト処理では調べられなくなって手間がかかる)
 
 ### 例3
 [hh4a lv2](http://essen.osask.jp/?hh4a) では頻度の高いデータを特別扱いしている。それらが実際に頻出か調べた。
@@ -415,3 +338,166 @@ long long hh4_num2bits(unsigned long long value) {
 2040	0x2c   8
 2034	0x73   12
 ```
+
+## Encoding Criteria
+
+```c
+// SPDX-License-Identifier: CC0-1.0
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+int test(void);
+// value (v) は hh4 で何bit で表わされるか?
+// TODO: 今のところ unsigned long long のみ対応
+long long hh4_num2bits(unsigned long long value) {
+   if (value <= 6) {
+      return 4; 
+   }
+   if (value <= 0x3f) {
+      return 8;
+   }
+   if (value <= 0x1ff) {
+      return 12;
+   }
+   if (value <= 0xfff) {
+      return 16;
+   }
+
+   // extended
+   long long bits = (long long)(log2l(value)/4) + 1;
+   return 4 + hh4_num2bits(bits) + bits*4;
+}
+
+#define expect(a, b) if ((a) != (b)) { fprintf(stderr, "Test Failed: %Ld, %Ld\n", (a), (b)); }
+
+int main(int argc, const char **argv) {
+   if (argc < 2) {
+      printf("Usage: %s filename\n", argv[0]);
+      exit(1);
+   }
+
+   FILE *fp = fopen(argv[1], "r");
+   if (fp == NULL) {
+      puts("fopen failed");
+      exit(1);
+   }
+
+   long long sum = 0;
+
+   test();
+
+   puts("出現数\t即値\tbit数\t出現数*bit数");
+   while (!feof(fp)) {
+      long long cnt = 0; // 出現回数
+      unsigned long long val = 0; // 即値
+      long long contribution = 0; // 出現回数 * hh4_num2bits(val)
+      fscanf(fp, "%Ld\t%Lx\n", &cnt, &val);
+      contribution = cnt * hh4_num2bits(val);
+      sum += contribution;
+
+      // それぞれの即値の結果を見たいときにコメントアウト
+      // printf("%Ld\t0x%Lx\t%Ld\t%Ld\n", cnt, val, hh4_num2bits(val), contribution);
+   }
+   printf("sum: %Ld bits\n", sum);
+   fclose(fp);
+   return 0;
+}
+
+// テスト
+int test(void) {
+   expect(4, hh4_num2bits(6))
+   expect(8, hh4_num2bits(7))
+   expect(8, hh4_num2bits(0x3f))
+   expect(12, hh4_num2bits(0x40))
+   expect(12, hh4_num2bits(0x1ff))
+   expect(16, hh4_num2bits(0x200))
+   expect(16, hh4_num2bits(0xfff))
+   expect(24, hh4_num2bits(0x1000))
+   expect(24, hh4_num2bits(0xffff))
+   expect(28, hh4_num2bits(0x10000))
+   expect(28, hh4_num2bits(0xfffff))
+   expect(32, hh4_num2bits(0x100000))
+   expect(32, hh4_num2bits(0xffffff))
+   return 0;
+}
+```
+
+これでおそらくエンコーディング方式の効率性を定量的に比較できるようになる
+(無論簡単な分布であればそれをtable にmap してしまうのが一番効率よくなるが, そうではなくある程度 "実装が簡単で拡張性がある" 中でこの値が小さいほうがいいかなと)
+* 入力1: `{定数分布 as 上の実験で書いたファイルとして定数分布を格納}` をコマンドライン引数
+* 入力2: エンコーディングフォーマットにおいて 値 →  使用する bit数 の関係  `hh4_num2bits()`
+* 出力: 定数分布を全て表すのに必要なbit数の総和
+
+### hh4a lv1 での実装
+(再掲)
+```
+// SPDX-License-Identifier: CC0-1.0
+long long hh4_num2bits(unsigned long long value) {
+   if (value <= 6) {
+      return 4;
+   }
+   if (value <= 0x3f) {
+      return 8;
+   }
+   if (value <= 0x1ff) {
+      return 12;
+   }
+   if (value <= 0xfff) {
+      return 16;
+   }
+
+   // extended
+   long long bits = (long long)(log2l(value)/4) + 1;
+   return 4 + hh4_num2bits(bits) + bits*4;
+}
+```
+拡張モードを一度使うだけで済む範囲なら使う回数は少ないほうが優れている
+
+### LEBシリーズでの実装
+`hh4_num2bits` となっている箇所を `leb_num2bits` に置き換えてコンパイル
+
+```c
+// SPDX-License-Identifier: CC0-1.0
+long long leb_num2bits(unsigned long long value) {
+   const int k = 4;
+   unsigned long long v;
+   // TODO: 今のところ unsigned long long のみ対応
+   v = value;
+   if (v == 0) {
+      return k+1;
+   }
+   long long bits = ((long long)(log2l(v)/k)+1)*(k+1);
+   return bits;
+}
+```
+
+`k` というパラメータを導入。 `[次の1バイトに続くかのflag 1 bit] [内容 k bits]` のくりかえし
+
+### LEB128 と hh4a lv1 の性能比較
+
+(`./leb` を実行する際には `const int k = 3;` の欄を `k = 3` や `k = 4` とする)
+
+[encoding-db-data.md](encoding-db-data.md) の5行目最後の1行を除くフィイルを `abcdb/integrated.csv` に保存して
+```
+$ ./hh4 abcdb/integrated.csv
+$ ./leb abcdb/integrated.csv
+```
+[defgdb-integrated.md](defgdb-integrated.md) の5行目以降のデータを `defgdb/integrated.csv` に保存して
+```
+$ ./hh4 defgdb/integrated.csv
+$ ./leb defgdb/integrated.csv
+```
+[libdb-integrated.md](libdb-integrated.md) の4行目以降のデータを `libdb/integrated.csv` に保存して
+```
+$ ./hh4 libdb/integrated.csv
+$ ./leb libdb/integrated.csv
+```
+
+結果:
+| data | hh4a lv1 | LEB k=3 | LEB k=4 |
+| ---- | -------- | ------- | ------- |
+| abc  | 24278356 |24449236 |24394820 |
+| defg | 311949820|314540364|313195470|
+| lib  | 95001436 | 95218060|95361800 |
