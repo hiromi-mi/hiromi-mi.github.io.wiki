@@ -396,3 +396,36 @@ $ ./leb libdb/integrated.csv
 | abc  | 24278356 |24449236 |24394820 |
 | defg | 311949820|314540364|313195470|
 | lib  | 95001436 | 95218060|95361800 |
+
+## hh4a lv1 を改造する
+### 拡張モードのビット数
+`l = 4` bit刻みなのを変化させてみた.
+
+| data | hh4a lv1 l = 4 | hh4a lv1 l = 8 |
+| ---- | -------------- | -------------- |
+| abc  | 24278356       | 24070196       |
+| defg | 311949820      | 309855436      |
+| lib  | 95001436       | 93815964       |
+
+`l = 8` が最良？
+
+```c
+long long hh4_k_num2bits(unsigned long long value) {
+   const int l = 8;
+   if (value <= 6) {
+      return 4; 
+   }
+   if (value <= 0x3f) {
+      return 8;
+   }
+   if (value <= 0x1ff) {
+      return 12;
+   }
+   if (value <= 0xfff) {
+      return 16;
+   }
+
+   long long bits = (long long)(log2l(value)/l) + 1;
+   return 4 + hh4_num2bits(bits) + bits*l;
+}
+```
