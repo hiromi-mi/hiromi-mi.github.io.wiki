@@ -1,6 +1,7 @@
 https://sites.google.com/view/stringbeginners/workshop
 
-StringBeginners という文字列データ構造とアルゴリズムを学ぶワークショップがある。
+StringBeginners という文字列データ構造とアルゴリズムを学ぶワークショップがある。ほとんどの内容についてスライドが残されており、後から読んでも興味深いものが多い。
+
 StringBeginners で扱われた内容を、StringBeginners 公式サイトからプログラムを引用し、リンク集として残しておく。
 
 注意: 筆者はこの研究会の関係者ではありません。
